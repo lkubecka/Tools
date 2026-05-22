@@ -1,10 +1,16 @@
 import argparse
 from datetime import date, datetime
 
+import plotly.graph_objects as go
 import yfinance as yf
-import matplotlib.pyplot as plt
 
 DEFAULT_START_DATE = '2024-06-01'
+PLOT_CONFIG = {
+    'scrollZoom': True,
+    'displayModeBar': True,
+    'displaylogo': False,
+    'responsive': True,
+}
 
 
 def parse_date(value):
@@ -65,20 +71,38 @@ def main():
     normalized_data.columns = tickers.keys()
 
     # Plot
-    plt.figure(figsize=(14, 8))
+    fig = go.Figure()
     for column in normalized_data.columns:
-        plt.plot(normalized_data.index, normalized_data[column], label=column)
+        fig.add_trace(
+            go.Scatter(
+                x=normalized_data.index,
+                y=normalized_data[column],
+                mode='lines',
+                name=column,
+                hovertemplate='%{x|%Y-%m-%d}<br>%{y:.2f}<extra>%{fullData.name}</extra>',
+            )
+        )
 
-    plt.title(
-        'Normalized Performance (Close Prices) - '
-        f'TMO, ASML, NVDA, CSF, AIR, KOMB, S&P 500 ({args.start_date} to {args.end_date})'
+    fig.update_layout(
+        title=(
+            'Normalized Performance (Close Prices) - '
+            f'TMO, ASML, NVDA, CSF, AIR, KOMB, S&P 500 ({args.start_date} to {args.end_date})'
+        ),
+        xaxis_title='Date',
+        yaxis_title='Normalized Price (Base 100)',
+        hovermode='x unified',
+        dragmode='zoom',
+        template='plotly_white',
+        legend_title_text='Ticker',
+        xaxis={
+            'showgrid': True,
+            'rangeslider': {'visible': True},
+        },
+        yaxis={'showgrid': True},
     )
-    plt.xlabel('Date')
-    plt.ylabel('Normalized Price (Base 100)')
-    plt.legend()
-    plt.grid(True)
-    plt.tight_layout()
-    plt.show()
+    fig.show(config=PLOT_CONFIG)
+
+    print('Interactive controls: drag to box-zoom, scroll to zoom, use the modebar to pan or reset.')
 
     print(data.head())
 
